@@ -71,9 +71,16 @@ h1,h2,h3,p,ol,ul{margin:0;padding:0;list-style:none}
 @media(min-width:900px){.hud{padding-left:max(6vw,env(safe-area-inset-left,0px));padding-right:max(6vw,env(safe-area-inset-right,0px))}}
 .hud .in{max-width:640px;display:grid;gap:18px}
 .hud .btn,.hud code,.hud .wl,.hud a{pointer-events:auto}
+/* long text safety: wrap, clamp, and (in JS) scale a block down if it is taller than the screen */
+.hud h1,.hud h2,.hud p,.hud li,.hud .btn,.hud code,.hud span,.hud strong{overflow-wrap:anywhere;word-break:normal;min-width:0}
+.hud .in{min-width:0;max-width:100%}
+.hud p.lead,.hud .meta,.hud .foot,.hud #footTxt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.steps li strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.steps li span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.hud .btn{max-width:100%;white-space:normal;text-align:center}
 .hud h1,.hud h2{font-weight:600;text-transform:uppercase;line-height:.98;letter-spacing:.01em;text-shadow:0 0 40px rgba(190,170,255,.28)}
-.hud h1{font-size:clamp(40px,7vw,116px)}
-.hud h2{font-size:clamp(34px,5.4vw,84px)}
+.hud h1{font-size:clamp(32px,min(7vw,10.5vh),116px)}
+.hud h2{font-size:clamp(28px,min(5.4vw,9vh),84px)}
 .hud p.lead{color:#c7cde4;max-width:440px;font-size:clamp(15px,1.25vw,18px)}
 .hud .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .hud.c1{align-items:flex-end}
@@ -143,6 +150,7 @@ h1,h2,h3,p,ol,ul{margin:0;padding:0;list-style:none}
 .ed textarea{resize:vertical}
 .ed input[type=color]{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;background:#13261a;padding:2px}
 .ed .chk{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--white)}
+.ed-b{overflow-x:hidden}.ed label,.ed .two>*,.ed .three>*,.ed .card{min-width:0}.ed input[type=text],.ed textarea{box-sizing:border-box;max-width:100%;overflow-wrap:anywhere}.ed .card-h b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ed .card-h span{flex:none}.ed .imgrow{min-width:0}
 .ed .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ed .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ed .card{display:grid;gap:10px;border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(255,255,255,.02)}
@@ -332,6 +340,19 @@ $('#mailLink').href='mailto:'+CONFIG.email;
 $('#socials').innerHTML=CONFIG.socials.map(s=>`<a class="btn" href="${esc(safeUrl(s[1]))}" target="_blank" rel="noopener">${esc(s[0])} ↗</a>`).join('');
 $('#steps').innerHTML=CONFIG.steps.map((s,i)=>`<li><b>${pad(i+1)}</b><strong>${esc(s[0])}</strong><span>${esc(s[1])}</span></li>`).join('');
 $('#wl').innerHTML=CONFIG.work.map((w,i)=>`<li><button type="button" data-k="${i}"><em>${pad(i+1)}</em>${esc(w.n)}</button></li>`).join('');
+function fitHud(){
+  $$('.hud .in').forEach(el=>{
+    el.style.transform='';
+    const hud=el.parentElement,cs=getComputedStyle(hud);
+    const avail=innerHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    const h=el.offsetHeight;
+    if(h>avail&&avail>80){
+      const al=cs.alignItems;
+      el.style.transformOrigin='left '+(al==='flex-start'?'top':al==='flex-end'?'bottom':'center');
+      el.style.transform='scale('+Math.max(.5,avail/h).toFixed(3)+')';
+    }
+  });
+}
 const WORLDS=CONFIG.worldNames;const EXPS=(CONFIG.experience||[]).filter(x=>x&&(x.role||x.org));
 $('#rail').innerHTML=WORLDS.map((n,i)=>`<button type="button" data-w="${i}" aria-label="${esc(n)}"><span>${esc(n)}</span></button>`).join('');
 $('#menu').insertAdjacentHTML('beforeend',WORLDS.map((n,i)=>`<button type="button" data-w="${i}"><em>${pad(i+1)}</em>${esc(n)}</button>`).join('')+(EXPS.length?`<button type="button" data-xp><em>${pad(WORLDS.length+1)}</em>${esc(CONFIG.expLabel)}</button>`:''));
@@ -1070,10 +1091,10 @@ async function boot(){
   const t0l=performance.now(),CD=1000;
   const counted=new Promise(res=>{const c=()=>{const k=Math.min(1,(performance.now()-t0l)/CD);ldN.textContent=Math.round(k*100);if(k<1)requestAnimationFrame(c);else res();};requestAnimationFrame(c);});
   const fonts=Promise.race([document.fonts?Promise.all([document.fonts.load('400 40px "Anton"'),document.fonts.load('400 40px "Sacramento"'),document.fonts.load('600 40px "Chakra Petch"')]).catch(()=>0):Promise.resolve(),wait(2200)]);
-  await Promise.all([counted,fonts]);ldN.textContent='100';
+  await Promise.all([counted,fonts]);ldN.textContent='100';fitHud();
   let ok=!!window.THREE;
   if(ok){try{engine=init3D(()=>{});await engine.build();}catch(e){console.warn('3D failed',e);ok=false;}}
-  if(!ok){root.classList.add('static');loader.classList.add('off');initAdmin();trackView();return;}
+  if(!ok){root.classList.add('static');loader.classList.add('off');fitHud();initAdmin();trackView();return;}
   await wait(200);
   $('#ldCount').classList.add('out');await wait(320);
   const go=()=>{engine.start();const loop=now=>{if(lenis)lenis.raf(now);engine.frame(now);requestAnimationFrame(loop);};requestAnimationFrame(loop);};
@@ -1083,8 +1104,9 @@ async function boot(){
     await pixelWipe(loader,go);
     loader.classList.add('off');
   }
-  initAdmin();trackView();
+  fitHud();initAdmin();trackView();
 }
+addEventListener('resize',()=>{clearTimeout(fitHud.t);fitHud.t=setTimeout(fitHud,150);});
 boot();
 })();
 </script>
