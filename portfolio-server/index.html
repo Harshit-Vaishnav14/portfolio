@@ -698,7 +698,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float d=-mv.z
       const pg=new T.Group();
       const art=makeArt(w),ttl=makeTitle(w,i);artCache[i]=w.img||art.toDataURL('image/jpeg',.82);
       const at=new T.CanvasTexture(art);
-      if(w.img){const im=new Image();im.onload=()=>{const x=art.getContext('2d'),k=Math.max(1024/im.width,700/im.height),dw=im.width*k,dh=im.height*k;x.globalCompositeOperation='source-over';x.globalAlpha=1;x.drawImage(im,(1024-dw)/2,(700-dh)/2,dw,dh);at.needsUpdate=true;};im.src=w.img;}const aplane=new T.Mesh(new T.PlaneGeometry(2.9,1.982),new T.MeshBasicMaterial({map:at,toneMapped:false}));aplane.position.set(0,.244,-.32);
+      if(w.img){const im=new Image();im.onload=()=>{const ia=im.width/im.height,pa=2.9/1.982;at.image=im;at.repeat.set(ia>pa?pa/ia:1,ia>pa?1:ia/pa);at.offset.set((1-at.repeat.x)/2,(1-at.repeat.y)/2);at.anisotropy=8;at.needsUpdate=true;};im.src=w.img;}const aplane=new T.Mesh(new T.PlaneGeometry(2.9,1.982),new T.MeshBasicMaterial({map:at,toneMapped:false}));aplane.position.set(0,.244,.105);
       const glass=new T.Mesh(glassGeo,glassMat);
       const tt=new T.CanvasTexture(ttl);const tplane=new T.Mesh(new T.PlaneGeometry(2.9,.56),new T.MeshBasicMaterial({map:tt,transparent:true,depthWrite:false,toneMapped:false}));tplane.position.set(0,-1.06,.12);
       aplane.material.side=T.DoubleSide;pg.add(aplane,glass,tplane);cg.add(pg);panels.push({g:pg,glass,i,hover:0});glass.userData.i=i;
@@ -1007,8 +1007,8 @@ async function initAdmin(){
     try{draft.work[i].img=await shrink(t.files[0]);render(true);setS('Image added to project '+pad(i+1)+'.');}catch(x){setS('Could not read that image.',1);}
   });
   function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
-    im.onload=()=>{const c=document.createElement('canvas');c.width=1024;c.height=700;const x=c.getContext('2d');
-      const k=Math.max(1024/im.width,700/im.height),w=im.width*k,h=im.height*k;x.drawImage(im,(1024-w)/2,(700-h)/2,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8));};
+    im.onload=()=>{const c=document.createElement('canvas');c.width=1600;c.height=1094;const x=c.getContext('2d');x.imageSmoothingQuality='high';
+      const k=Math.max(1600/im.width,1094/im.height),w=im.width*k,h=im.height*k;x.drawImage(im,(1600-w)/2,(1094-h)/2,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.86));};
     im.onerror=()=>{URL.revokeObjectURL(u);rej();};im.src=u;});}
   const mv=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];};
   bodyEl.addEventListener('click',e=>{
