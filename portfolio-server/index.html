@@ -131,7 +131,7 @@ h1,h2,h3,p,ol,ul{margin:0;padding:0;list-style:none}
 .pj-box{width:min(1080px,100%);max-height:100%;overflow:auto;background:#0b1810;border:1px solid var(--line);border-radius:18px;display:grid;grid-template-columns:1fr;transform:translateY(30px) scale(.98);transition:transform .6s cubic-bezier(.2,.9,.2,1)}
 .pj.on .pj-box{transform:none}
 @media(min-width:900px){.pj-box{grid-template-columns:1.25fr 1fr}}
-.pj-art img{display:block;width:100%;height:100%;object-fit:cover;aspect-ratio:1024/700}
+.pj-art{align-self:center;background:#050b07}.pj-art img{display:block;width:100%;height:auto;object-fit:contain}
 .pj-info{padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;gap:14px}
 .pj-info h3{font-size:clamp(30px,3.6vw,54px);font-weight:600;text-transform:uppercase;line-height:1}
 .pj-info p{color:#cfdcc4}
@@ -198,6 +198,8 @@ h1,h2,h3,p,ol,ul{margin:0;padding:0;list-style:none}
 .xp-list .ty{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--pink)}
 .xp-list h4{margin:4px 0 2px;font-size:20px;font-weight:600}
 .xp-list .sub{font-size:13.5px;color:var(--mute)}
+.xp-list .cert{display:block;margin-top:12px;max-width:min(360px,100%);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#050b07;cursor:zoom-in;padding:0}.xp-list .cert img{display:block;width:100%;height:auto}
+.lb{position:fixed;inset:0;z-index:400;background:rgba(3,8,5,.92);display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}.lb.on{display:flex}.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
 .xp-list p{margin:8px 0 0;color:#cfdcc4;font-size:15px;line-height:1.55}
 .xp-list a{display:inline-block;margin-top:10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);border-bottom:1px solid currentColor}
 .hud h1,.hud h2{will-change:auto}.hud{will-change:opacity,transform}
@@ -407,11 +409,15 @@ const xp=$('#xp');let xpF='';
 function xpRender(){
   const types=[...new Set(EXPS.map(x=>x.type||'Other'))];
   $('#xpC').innerHTML=['All',...types].map(t=>`<button type="button" data-f="${t==='All'?'':esc(t)}" class="${(t==='All'?'':t)===xpF?'on':''}">${esc(t)}</button>`).join('');
-  $('#xpList').innerHTML=EXPS.filter(x=>!xpF||(x.type||'Other')===xpF).map(x=>`<li><span class="ty">${esc(x.type||'Other')}</span><h4>${esc(x.role||x.org)}</h4><div class="sub">${esc([x.org&&x.role?x.org:'',x.period].filter(Boolean).join(' · '))}</div>${x.d?`<p>${esc(x.d)}</p>`:''}${/^https?:\/\//i.test(x.link||'')?`<a href="${esc(x.link)}" target="_blank" rel="noopener">View ↗</a>`:''}</li>`).join('');
+  const isCert=x=>/^certificate/i.test(x.type||'');
+  $('#xpList').innerHTML=EXPS.filter(x=>!xpF||(x.type||'Other')===xpF).map(x=>`<li><span class="ty">${esc(x.type||'Other')}</span><h4>${esc(x.role||x.org)}</h4><div class="sub">${esc([x.org&&x.role?x.org:'',x.period].filter(Boolean).join(' · '))}</div>${x.d?`<p>${esc(x.d)}</p>`:''}${xpF&&isCert(x)&&/^data:image\/|^https?:\/\//i.test(x.img||'')?`<button type="button" class="cert" data-lb="${esc(x.img)}" aria-label="View certificate"><img alt="Certificate" src="${esc(x.img)}" loading="lazy"></button>`:''}${/^https?:\/\//i.test(x.link||'')?`<a href="${esc(x.link)}" target="_blank" rel="noopener">View ↗</a>`:''}</li>`).join('');
 }
 function openXp(){xpF='';xpRender();xp.classList.add('on');xp.setAttribute('aria-hidden','false');if(lenis)lenis.stop();else root.style.overflow='hidden';setTimeout(()=>$('#xpX').focus({preventScroll:true}),60);}
 function closeXp(){if(!xp.classList.contains('on'))return;xp.classList.remove('on');xp.setAttribute('aria-hidden','true');if(lenis)lenis.start();else root.style.overflow='';}
 $('#xpOpen').addEventListener('click',openXp);$('#xpX').addEventListener('click',closeXp);xp.addEventListener('click',e=>{if(e.target===xp)closeXp();});
+document.body.insertAdjacentHTML('beforeend','<div class="lb" id="lb" aria-hidden="true"><img alt=""></div>');
+$('#xpList').addEventListener('click',e=>{const b=e.target.closest('[data-lb]');if(!b)return;const lb=$('#lb');lb.querySelector('img').src=b.dataset.lb;lb.classList.add('on');lb.setAttribute('aria-hidden','false');});
+$('#lb').addEventListener('click',()=>{$('#lb').classList.remove('on');$('#lb').setAttribute('aria-hidden','true');});
 $('#xpC').addEventListener('click',e=>{const b=e.target.closest('button');if(b){xpF=b.dataset.f;xpRender();}});
 $('#pjX').addEventListener('click',closePj);pj.addEventListener('click',e=>{if(e.target===pj)closePj();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePj();closeXp();closeMenu();if(adminClose)adminClose();}});
@@ -948,7 +954,7 @@ async function initAdmin(){
       ${fld('Title','steps.'+i+'.0')}${fld('Text','steps.'+i+'.1',{area:1,rows:3})}</div>`).join('')+`<button class="btn" data-act="adds">+ Add step</button>`;},
     experience(){return `<datalist id="xpTypes" hidden><option>Internship</option><option>Training</option><option>Certificate</option><option>Campus Ambassador</option><option>Volunteering</option><option>Achievement</option><option>Freelance</option></datalist>`+draft.experience.map((x,i)=>`<div class="card"><div class="card-h"><b>${pad(i+1)} · ${esc(x.type||'Entry')}</b>
         <span><button class="btn s" data-act="upx" data-i="${i}" ${i?'':'disabled'}>↑</button><button class="btn s" data-act="downx" data-i="${i}" ${i<draft.experience.length-1?'':'disabled'}>↓</button><button class="btn s del" data-act="delx" data-i="${i}">Delete</button></span></div>
-      ${xpType(x,i)}
+      ${xpType(x,i)}${/^certificate/i.test(x.type||'')?`<div class="imgrow">${x.img?`<img src="${esc(x.img)}" alt="">`:'<div class="noimg">No certificate image (optional)</div>'}<span><label class="btn s up">${x.img?'Change':'Upload'} certificate image (optional)<input type="file" accept="image/*" data-upx="${i}" hidden></label>${x.img?`<button class="btn s" data-act="delximg" data-i="${i}">Remove</button>`:''}</span></div>`:''}
       ${fld('Role or title','experience.'+i+'.role')}${fld('Organisation','experience.'+i+'.org')}${fld('Period','experience.'+i+'.period')}
       ${fld('Description','experience.'+i+'.d',{area:1,rows:3})}${fld('Certificate or link (optional)','experience.'+i+'.link')}</div>`).join('')+`<button class="btn" data-act="addx">+ Add entry</button>`;},
     links(){return draft.socials.map((s,i)=>`<div class="card"><div class="card-h"><b>${esc(s[0]||'Link')}</b><span><button class="btn s del" data-act="delk" data-i="${i}">Delete</button></span></div>
@@ -1002,10 +1008,14 @@ async function initAdmin(){
   bodyEl.addEventListener('change',async e=>{
     const t=e.target;
     if(t.dataset.xsel!=null){const k=+t.dataset.xsel,x=draft.experience[k];if(x){if(t.value==='__o'){x.type='';x._other=true;}else{x.type=t.value;delete x._other;}render(true);}return;}
+    if(t.dataset.upx!=null&&t.files[0]){const k=+t.dataset.upx;try{draft.experience[k].img=await shrinkFit(t.files[0]);render(true);setS('Certificate image added.');}catch(x){setS('Could not read that image.',1);}return;}
     if(t.dataset.up==null||!t.files[0])return;
     const i=+t.dataset.up;
     try{draft.work[i].img=await shrink(t.files[0]);render(true);setS('Image added to project '+pad(i+1)+'.');}catch(x){setS('Could not read that image.',1);}
   });
+  function shrinkFit(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.86));};
+    im.onerror=()=>{URL.revokeObjectURL(u);rej();};im.src=u;});}
   function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
     im.onload=()=>{const c=document.createElement('canvas');c.width=1600;c.height=1094;const x=c.getContext('2d');x.imageSmoothingQuality='high';
       const k=Math.max(1600/im.width,1094/im.height),w=im.width*k,h=im.height*k;x.drawImage(im,(1600-w)/2,(1094-h)/2,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.86));};
@@ -1019,6 +1029,7 @@ async function initAdmin(){
     else if(a==='delimg')draft.work[i].img='';
     else if(a==='addx')draft.experience.push({type:'',org:'',role:'',period:'',d:'',link:''});
     else if(a==='delx')draft.experience.splice(i,1);
+    else if(a==='delximg')delete draft.experience[i].img;
     else if(a==='upx')mv(draft.experience,i,-1);else if(a==='downx')mv(draft.experience,i,1);
     else if(a==='adds')draft.steps.push(['New step','What happens in this step.']);
     else if(a==='dels')draft.steps.splice(i,1);
@@ -1034,7 +1045,7 @@ async function initAdmin(){
     const c=clone(draft);
     c.work=c.work.filter(w=>w.n&&w.n.trim());if(!c.work.length)throw new Error('Add at least one project.');
     c.work.forEach(w=>{const u=(w.url||'').trim();w.url=u?(/^https?:\/\//i.test(u)?u:'https://'+u):'';w.s=w.s||[];w.c=(w.c||[]).concat(['#7fd65a','#e8c95a','#3fb8a0']).slice(0,3);});
-    c.experience=c.experience.filter(x=>(x.role&&x.role.trim())||(x.org&&x.org.trim())).map(x=>Object.assign(x,{_other:undefined,link:/^https?:\/\//i.test((x.link||'').trim())?x.link.trim():((x.link||'').trim()?'https://'+x.link.trim():'')}));
+    c.experience=c.experience.filter(x=>(x.role&&x.role.trim())||(x.org&&x.org.trim())).map(x=>Object.assign(x,{_other:undefined,img:/^certificate/i.test(x.type||'')?x.img:undefined,link:/^https?:\/\//i.test((x.link||'').trim())?x.link.trim():((x.link||'').trim()?'https://'+x.link.trim():'')}));
     c.steps=c.steps.filter(s=>s[0]&&s[0].trim());
     c.socials=c.socials.filter(s=>s[0]&&s[1]&&s[1].trim()&&s[1].trim()!=='https://').map(s=>[s[0].trim(),/^https?:\/\//i.test(s[1].trim())?s[1].trim():'https://'+s[1].trim()]);
     c.stats=c.stats.map(s=>[s[0]||'',s[1]||'']);
